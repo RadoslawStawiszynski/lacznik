@@ -138,9 +138,7 @@ fn seal(key: &[u8; 32], salt: &[u8], params: KdfParams, map: &BTreeMap<String, S
     rand::fill(&mut nonce_bytes[..]);
     let cipher = XChaCha20Poly1305::new_from_slice(key).map_err(|e| SecretError::Vault(e.to_string()))?;
     let nonce = XNonce::try_from(&nonce_bytes[..]).map_err(|_| SecretError::Vault("bad nonce".into()))?;
-    let ct = cipher
-        .encrypt(&nonce, Payload { msg: &plain, aad: AAD })
-        .map_err(|_| SecretError::Vault("encryption failed".into()))?;
+    let ct = cipher.encrypt(&nonce, Payload { msg: &plain, aad: AAD }).map_err(|_| SecretError::Vault("encryption failed".into()))?;
     Ok(VaultFile {
         version: VAULT_VERSION,
         kdf: "argon2id".into(),

@@ -127,7 +127,11 @@ async fn suite(t: &Target) {
     assert!(books.columns.iter().any(|c| c.name == "id" && c.primary_key), "{label}: pk flag");
     assert!(books.columns.iter().any(|c| c.name == "title" && !c.nullable), "{label}: not null");
     assert!(books.indexes.iter().any(|i| i.name == "idx_books_title" && i.columns == "title" && !i.unique), "{label}: {:?}", books.indexes);
-    assert!(books.indexes.iter().any(|i| i.name == "idx_books_author_title" && i.unique && i.columns == "author_id, title"), "{label}: {:?}", books.indexes);
+    assert!(
+        books.indexes.iter().any(|i| i.name == "idx_books_author_title" && i.unique && i.columns == "author_id, title"),
+        "{label}: {:?}",
+        books.indexes
+    );
     assert!(tables.iter().any(|x| x.name == "v_bestsellers" && x.is_view), "{label}: view");
     let dbs = ro.databases().await.unwrap();
     assert_eq!(dbs.is_empty(), kind.is_file_based());

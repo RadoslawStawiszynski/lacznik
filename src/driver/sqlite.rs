@@ -4,7 +4,7 @@ use crate::model::{Cell, DbKind, Profile, QueryOutput, ServerInfo};
 use async_trait::async_trait;
 use futures_util::StreamExt;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection, SqliteRow};
-use sqlx::{AssertSqlSafe, SqlSafeStr, Statement, Column, ConnectOptions, Row, TypeInfo, ValueRef};
+use sqlx::{AssertSqlSafe, Column, ConnectOptions, Row, SqlSafeStr, Statement, TypeInfo, ValueRef};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
@@ -46,9 +46,7 @@ fn cell(row: &SqliteRow, i: usize) -> Cell {
         "INTEGER" | "INT" | "INT8" | "BOOLEAN" => {
             row.try_get_unchecked::<i64, _>(i).map(Cell::Int).unwrap_or_else(|_| Cell::Text("<int>".into()))
         }
-        "REAL" | "FLOAT" | "DOUBLE" => {
-            row.try_get_unchecked::<f64, _>(i).map(Cell::Float).unwrap_or_else(|_| Cell::Text("<real>".into()))
-        }
+        "REAL" | "FLOAT" | "DOUBLE" => row.try_get_unchecked::<f64, _>(i).map(Cell::Float).unwrap_or_else(|_| Cell::Text("<real>".into())),
         "BLOB" => match row.try_get_unchecked::<Vec<u8>, _>(i) {
             Ok(b) => Cell::Bytes(hex_preview(&b)),
             Err(_) => Cell::Text("<blob>".into()),
@@ -80,10 +78,11 @@ async fn exec(conn: &mut SqliteConnection, sql: &str, opts: RunOptions) -> Resul
             }
         }
     }
-    if out.columns.is_empty() && opts.expect_rows {
-        if let Ok(stmt) = sqlx::Executor::prepare(&mut *conn, AssertSqlSafe(sql.to_string()).into_sql_str()).await {
-            out.columns = stmt.columns().iter().map(|c| c.name().to_string()).collect();
-        }
+    if out.columns.is_empty()
+        && opts.expect_rows
+        && let Ok(stmt) = sqlx::Executor::prepare(&mut *conn, AssertSqlSafe(sql.to_string()).into_sql_str()).await
+    {
+        out.columns = stmt.columns().iter().map(|c| c.name().to_string()).collect();
     }
     if out.columns.is_empty() {
         out.affected = Some(affected);

@@ -3,11 +3,11 @@ use crate::error::{DbError, ErrorKind};
 use crate::model::{Cell, DbKind, Profile, QueryOutput, ServerInfo, TlsMode};
 use async_trait::async_trait;
 use futures_util::TryStreamExt;
+use std::time::{Duration, Instant};
 use tiberius::{AuthMethod, Client, ColumnData, Config, EncryptionLevel, FromSql, QueryItem};
 use tokio::net::TcpStream;
 use tokio_util::compat::{Compat, TokioAsyncWriteCompatExt};
 use tokio_util::sync::CancellationToken;
-use std::time::{Duration, Instant};
 
 type MsClient = Client<Compat<TcpStream>>;
 
@@ -93,7 +93,7 @@ fn cell(data: &ColumnData<'static>) -> Cell {
 }
 
 fn is_dml(sql: &str) -> bool {
-    let w = sql.trim_start().split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+    let w = sql.split_whitespace().next().unwrap_or("").to_ascii_lowercase();
     matches!(w.as_str(), "insert" | "update" | "delete" | "merge")
 }
 
@@ -145,21 +145,14 @@ impl Driver for MsDriver {
 
     async fn run(&self, sql: &str, opts: RunOptions, cancel: &CancellationToken) -> Result<QueryOutput, DbError> {
         let mut client = self.connect().await?;
-        let spid: i16 = client
-            .simple_query("SELECT @@SPID")
-            .await?
-            .into_row()
-            .await?
-            .and_then(|r| r.get::<i16, _>(0))
-            .unwrap_or(0);
+        let spid: i16 = client.simple_query("SELECT @@SPID").await?.into_row().await?.and_then(|r| r.get::<i16, _>(0)).unwrap_or(0);
         tokio::select! {
             r = exec(&mut client, sql, opts) => r,
             _ = cancel.cancelled() => {
-                if spid > 0 {
-                    if let Ok(mut c2) = self.connect().await {
+                if spid > 0
+                    && let Ok(mut c2) = self.connect().await {
                         let _ = c2.simple_query(format!("KILL {spid}")).await;
                     }
-                }
                 Err(DbError::cancelled())
             }
         }

@@ -121,17 +121,8 @@ pub fn classify(code: Option<&str>, message: &str, io_kind: Option<io::ErrorKind
     if m.contains("timed out") || m.contains("timeout") || m.contains("deadline has elapsed") {
         return ErrorKind::Timeout;
     }
-    const TLS: [&str; 9] = [
-        "tls",
-        "ssl",
-        "certificate",
-        "handshake",
-        "unknownissuer",
-        "unknown ca",
-        "notvalidforname",
-        "peer",
-        "encryption",
-    ];
+    const TLS: [&str; 9] =
+        ["tls", "ssl", "certificate", "handshake", "unknownissuer", "unknown ca", "notvalidforname", "peer", "encryption"];
     if TLS.iter().any(|p| m.contains(p)) && !m.contains("syntax") {
         return ErrorKind::TlsMismatch;
     }
@@ -142,10 +133,7 @@ pub fn classify(code: Option<&str>, message: &str, io_kind: Option<io::ErrorKind
     {
         return ErrorKind::AuthFailed;
     }
-    if m.contains("unknown database")
-        || (m.contains("database") && m.contains("does not exist"))
-        || m.contains("cannot open database")
-    {
+    if m.contains("unknown database") || (m.contains("database") && m.contains("does not exist")) || m.contains("cannot open database") {
         return ErrorKind::DatabaseNotFound;
     }
     if m.contains("permission denied") {
@@ -233,10 +221,9 @@ fn explain(kind: ErrorKind, lang: Lang) -> Explanation {
                 "To połączenie jest tylko do odczytu: dozwolone są tylko zapytania typu SELECT. Wyłącz tryb tylko do odczytu w ustawieniach połączenia, jeśli naprawdę chcesz zmieniać dane.",
             ),
         ),
-        ErrorKind::Cancelled => (
-            ("Cancelled", "Anulowano"),
-            ("The statement was stopped by you.", "Zapytanie zostało przerwane przez Ciebie."),
-        ),
+        ErrorKind::Cancelled => {
+            (("Cancelled", "Anulowano"), ("The statement was stopped by you.", "Zapytanie zostało przerwane przez Ciebie."))
+        }
         ErrorKind::FileNotFound => (
             ("Database file not found", "Nie znaleziono pliku bazy"),
             (
@@ -246,17 +233,10 @@ fn explain(kind: ErrorKind, lang: Lang) -> Explanation {
         ),
         ErrorKind::Other => (
             ("Unexpected database error", "Nieoczekiwany błąd bazy danych"),
-            (
-                "See the technical details below.",
-                "Szczegóły techniczne znajdziesz poniżej.",
-            ),
+            ("See the technical details below.", "Szczegóły techniczne znajdziesz poniżej."),
         ),
     };
-    if pl {
-        Explanation { title: title.1, hint: hint.1 }
-    } else {
-        Explanation { title: title.0, hint: hint.0 }
-    }
+    if pl { Explanation { title: title.1, hint: hint.1 } } else { Explanation { title: title.0, hint: hint.0 } }
 }
 
 impl From<sqlx::Error> for DbError {

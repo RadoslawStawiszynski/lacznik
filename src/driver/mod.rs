@@ -79,9 +79,7 @@ pub(crate) fn hex_preview(bytes: &[u8]) -> String {
 
 pub(crate) fn is_numeric_type(name: &str) -> bool {
     let n = name.to_ascii_uppercase();
-    ["INT", "SERIAL", "FLOAT", "DOUBLE", "REAL", "NUMERIC", "DECIMAL", "MONEY", "OID", "YEAR"]
-        .iter()
-        .any(|p| n.contains(p))
+    ["INT", "SERIAL", "FLOAT", "DOUBLE", "REAL", "NUMERIC", "DECIMAL", "MONEY", "OID", "YEAR"].iter().any(|p| n.contains(p))
         && !n.contains("INTERVAL")
         && !n.contains("POINT")
 }

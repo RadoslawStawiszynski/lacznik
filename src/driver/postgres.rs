@@ -4,7 +4,7 @@ use crate::model::{Cell, DbKind, Profile, QueryOutput, ServerInfo, TlsMode};
 use async_trait::async_trait;
 use futures_util::StreamExt;
 use sqlx::postgres::{PgConnectOptions, PgConnection, PgRow, PgSslMode};
-use sqlx::{AssertSqlSafe, SqlSafeStr, Statement, Column, ConnectOptions, Row, TypeInfo};
+use sqlx::{AssertSqlSafe, Column, ConnectOptions, Row, SqlSafeStr, Statement, TypeInfo};
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
@@ -40,9 +40,7 @@ impl PgDriver {
     }
 
     async fn connect(&self) -> Result<PgConnection, DbError> {
-        let mut c = tokio::time::timeout(self.timeout, self.opts.connect())
-            .await
-            .map_err(|_| DbError::timeout("connect"))??;
+        let mut c = tokio::time::timeout(self.timeout, self.opts.connect()).await.map_err(|_| DbError::timeout("connect"))??;
         if self.read_only {
             sqlx::raw_sql("SET default_transaction_read_only = on").execute(&mut c).await?;
         }

@@ -61,7 +61,14 @@ mod tests {
     use super::*;
 
     fn e(n: usize) -> HistoryEntry {
-        HistoryEntry { when: "2026-01-01T00:00:00".into(), profile: "p".into(), sql: format!("SELECT {n}"), ok: true, millis: 1, rows: Some(1) }
+        HistoryEntry {
+            when: "2026-01-01T00:00:00".into(),
+            profile: "p".into(),
+            sql: format!("SELECT {n}"),
+            ok: true,
+            millis: 1,
+            rows: Some(1),
+        }
     }
 
     #[test]

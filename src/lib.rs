@@ -7,6 +7,7 @@ pub mod driver;
 pub mod error;
 pub mod export;
 pub mod guard;
+pub mod gui;
 pub mod history;
 pub mod i18n;
 pub mod model;

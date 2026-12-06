@@ -105,7 +105,11 @@ pub const TABLE: &[(&str, &str, &str)] = &[
     ("blocked", "Blocked", "Zablokowano"),
     ("copied", "Copied", "Skopiowano"),
     ("saved_to", "Saved to", "Zapisano w"),
-    ("shortcut_hint", "Ctrl+Enter runs the selection, or everything if nothing is selected", "Ctrl+Enter uruchamia zaznaczenie albo całość, gdy nic nie zaznaczono"),
+    (
+        "shortcut_hint",
+        "Ctrl+Enter runs the selection, or everything if nothing is selected",
+        "Ctrl+Enter uruchamia zaznaczenie albo całość, gdy nic nie zaznaczono",
+    ),
 ];
 
 /// Look up a UI string. Unknown keys return the key itself (visible, not fatal).

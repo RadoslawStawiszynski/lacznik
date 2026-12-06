@@ -68,13 +68,7 @@ pub enum TlsMode {
 }
 
 impl TlsMode {
-    pub const ALL: [TlsMode; 5] = [
-        TlsMode::Disable,
-        TlsMode::Prefer,
-        TlsMode::Require,
-        TlsMode::VerifyCa,
-        TlsMode::VerifyFull,
-    ];
+    pub const ALL: [TlsMode; 5] = [TlsMode::Disable, TlsMode::Prefer, TlsMode::Require, TlsMode::VerifyCa, TlsMode::VerifyFull];
 
     pub fn label(self) -> &'static str {
         match self {

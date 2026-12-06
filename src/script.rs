@@ -128,7 +128,19 @@ pub fn returns_rows(sql: &str) -> bool {
     s.starts_with('(')
         || matches!(
             word.as_str(),
-            "select" | "with" | "show" | "explain" | "describe" | "desc" | "pragma" | "values" | "table" | "exec" | "execute" | "call" | "returning"
+            "select"
+                | "with"
+                | "show"
+                | "explain"
+                | "describe"
+                | "desc"
+                | "pragma"
+                | "values"
+                | "table"
+                | "exec"
+                | "execute"
+                | "call"
+                | "returning"
         )
         || word.is_empty()
 }

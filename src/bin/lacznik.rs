@@ -77,14 +77,14 @@ fn password_from_env_or_stdin(stdin: bool) -> anyhow::Result<Option<String>> {
 }
 
 fn unlock_if_needed(store: &Store) -> anyhow::Result<()> {
-    if let Some(v) = &store.vault {
-        if !v.is_unlocked() {
-            let master = match std::env::var("LACZNIK_MASTER_PASSWORD") {
-                Ok(m) => m,
-                Err(_) => rpassword::prompt_password("Master password for the encrypted vault: ")?,
-            };
-            v.unlock(&master)?;
-        }
+    if let Some(v) = &store.vault
+        && !v.is_unlocked()
+    {
+        let master = match std::env::var("LACZNIK_MASTER_PASSWORD") {
+            Ok(m) => m,
+            Err(_) => rpassword::prompt_password("Master password for the encrypted vault: ")?,
+        };
+        v.unlock(&master)?;
     }
     Ok(())
 }
@@ -117,7 +117,13 @@ async fn real_main(cmd: Cmd, lang: Lang) -> anyhow::Result<()> {
     match cmd {
         Cmd::Profiles => {
             for p in &cfg.profiles {
-                println!("{:<20} {:<16} {:<40} {}", p.name, p.kind.label(), p.endpoint(), if p.read_only { "read-only" } else { "READ-WRITE" });
+                println!(
+                    "{:<20} {:<16} {:<40} {}",
+                    p.name,
+                    p.kind.label(),
+                    p.endpoint(),
+                    if p.read_only { "read-only" } else { "READ-WRITE" }
+                );
             }
         }
         Cmd::Add { name, kind, host, port, database, user, tls, ca_cert, read_write, password_stdin } => {

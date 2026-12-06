@@ -4,7 +4,7 @@ use crate::model::{Cell, DbKind, Profile, QueryOutput, ServerInfo, TlsMode};
 use async_trait::async_trait;
 use futures_util::StreamExt;
 use sqlx::mysql::{MySqlConnectOptions, MySqlConnection, MySqlRow, MySqlSslMode};
-use sqlx::{AssertSqlSafe, SqlSafeStr, Statement, Column, ConnectOptions, Row, TypeInfo};
+use sqlx::{AssertSqlSafe, Column, ConnectOptions, Row, SqlSafeStr, Statement, TypeInfo};
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
@@ -40,9 +40,7 @@ impl MyDriver {
     }
 
     async fn connect(&self) -> Result<MySqlConnection, DbError> {
-        let mut c = tokio::time::timeout(self.timeout, self.opts.connect())
-            .await
-            .map_err(|_| DbError::timeout("connect"))??;
+        let mut c = tokio::time::timeout(self.timeout, self.opts.connect()).await.map_err(|_| DbError::timeout("connect"))??;
         if self.read_only {
             sqlx::raw_sql("SET SESSION TRANSACTION READ ONLY").execute(&mut c).await?;
         }
@@ -93,10 +91,11 @@ async fn exec(conn: &mut MySqlConnection, sql: &str, opts: RunOptions) -> Result
             }
         }
     }
-    if out.columns.is_empty() && opts.expect_rows {
-        if let Ok(stmt) = sqlx::Executor::prepare(&mut *conn, AssertSqlSafe(sql.to_string()).into_sql_str()).await {
-            out.columns = stmt.columns().iter().map(|c| c.name().to_string()).collect();
-        }
+    if out.columns.is_empty()
+        && opts.expect_rows
+        && let Ok(stmt) = sqlx::Executor::prepare(&mut *conn, AssertSqlSafe(sql.to_string()).into_sql_str()).await
+    {
+        out.columns = stmt.columns().iter().map(|c| c.name().to_string()).collect();
     }
     if out.columns.is_empty() {
         out.affected = Some(affected);

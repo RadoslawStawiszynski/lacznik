@@ -37,7 +37,9 @@ pub fn cell_to_json(c: &Cell) -> serde_json::Value {
             let digits = s.chars().filter(|c| c.is_ascii_digit()).count();
             match (s.parse::<i64>(), s.parse::<f64>()) {
                 (Ok(i), _) => Value::from(i),
-                (_, Ok(f)) if f.is_finite() && digits <= 15 => serde_json::Number::from_f64(f).map(Value::Number).unwrap_or_else(|| Value::String(s.clone())),
+                (_, Ok(f)) if f.is_finite() && digits <= 15 => {
+                    serde_json::Number::from_f64(f).map(Value::Number).unwrap_or_else(|| Value::String(s.clone()))
+                }
                 _ => Value::String(s.clone()),
             }
         }

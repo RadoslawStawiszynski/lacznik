@@ -138,7 +138,9 @@ pub fn sleep_sql(kind: DbKind, secs: u32) -> String {
         DbKind::Postgres => format!("SELECT pg_sleep({secs})"),
         DbKind::Mysql => format!("SELECT SLEEP({secs})"),
         DbKind::Mssql => format!("WAITFOR DELAY '00:00:{secs:02}'"),
-        DbKind::Sqlite => "WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 500000000) SELECT count(*) FROM c".into(),
+        DbKind::Sqlite => {
+            "WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 500000000) SELECT count(*) FROM c".into()
+        }
     }
 }
 
