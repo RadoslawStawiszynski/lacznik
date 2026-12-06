@@ -101,7 +101,8 @@ async fn suite(t: &Target) {
     assert_eq!(out.columns.len(), 4);
     assert_eq!(out.rows.len(), demo::AUTHOR_COUNT);
     assert_eq!(text(&out.rows[0][1]), "Halina Wrzos");
-    let out = run(&ro, "SELECT title, price, published, in_stock FROM books WHERE title = 'Zażółć gęślą jaźń'").await;
+    let n = if kind == DbKind::Mssql { "N" } else { "" };
+    let out = run(&ro, &format!("SELECT title, price, published, in_stock FROM books WHERE title = {n}'Zażółć gęślą jaźń'")).await;
     assert_eq!(out.rows.len(), 1, "{label}: unicode round-trip");
     assert!(out.rows[0][1].is_numeric(), "{label}: price should be numeric, got {:?}", out.rows[0][1]);
     assert!(text(&out.rows[0][2]).starts_with("2019-11-02"), "{label}: date {:?}", out.rows[0][2]);
@@ -113,7 +114,7 @@ async fn suite(t: &Target) {
     assert!(empty.rows.is_empty());
 
     // --- errors are classified ---------------------------------------------------------
-    let syntax = rw.execute("SELEKT 1", &CancellationToken::new()).await.unwrap_err();
+    let syntax = rw.execute("SELECT 1 FROM WHERE", &CancellationToken::new()).await.unwrap_err();
     assert_eq!(syntax.kind, ErrorKind::Syntax, "{label}: {}", syntax.detail);
     let missing = ro.execute("SELECT * FROM no_such_table", &CancellationToken::new()).await.unwrap_err();
     assert_eq!(missing.kind, ErrorKind::Other, "{label}: {}", missing.detail);
@@ -162,7 +163,8 @@ async fn suite(t: &Target) {
 
 /// Cancelling a long statement returns quickly and (where the engine allows) stops it server-side.
 async fn cancel_test(t: &Target) {
-    let s = std::sync::Arc::new(t.session(true));
+    // WAITFOR is (correctly) not provably read-only, so SQL Server uses a read-write profile here.
+    let s = std::sync::Arc::new(t.session(t.kind != DbKind::Mssql));
     let token = CancellationToken::new();
     let sql = demo::sleep_sql(t.kind, 30);
     let started = Instant::now();

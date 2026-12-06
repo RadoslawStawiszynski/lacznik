@@ -92,6 +92,11 @@ fn cell(data: &ColumnData<'static>) -> Cell {
     }
 }
 
+fn is_dml(sql: &str) -> bool {
+    let w = sql.trim_start().split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+    matches!(w.as_str(), "insert" | "update" | "delete" | "merge")
+}
+
 async fn exec(client: &mut MsClient, sql: &str, opts: RunOptions) -> Result<QueryOutput, DbError> {
     let started = Instant::now();
     let mut out = QueryOutput::default();
@@ -119,9 +124,14 @@ async fn exec(client: &mut MsClient, sql: &str, opts: RunOptions) -> Result<Quer
         if !seen_meta {
             out.affected = Some(0);
         }
-    } else {
+    } else if is_dml(sql) {
         let res = client.execute(sql, &[]).await?;
         out.affected = Some(res.total());
+    } else {
+        // DDL such as CREATE VIEW must be the first statement of a batch, which
+        // `execute` (sp_executesql) cannot guarantee; send it as a plain batch.
+        client.simple_query(sql).await?.into_results().await?;
+        out.affected = Some(0);
     }
     out.elapsed_ms = started.elapsed().as_millis();
     Ok(out)
