@@ -142,6 +142,25 @@ pub fn sleep_sql(kind: DbKind, secs: u32) -> String {
     }
 }
 
+/// Create (or overwrite) a SQLite demo database with the bookshop data.
+pub async fn create_sqlite(path: &std::path::Path) -> Result<(), crate::error::DbError> {
+    use crate::model::Profile;
+    use crate::session::Session;
+    if path.exists() {
+        std::fs::remove_file(path).map_err(|e| crate::error::DbError::other(e.to_string()))?;
+    }
+    std::fs::File::create(path).map_err(|e| crate::error::DbError::other(e.to_string()))?;
+    let mut p = Profile::new("demo", DbKind::Sqlite);
+    p.database = path.display().to_string();
+    p.read_only = false;
+    let s = Session::new(p, None);
+    let token = tokio_util::sync::CancellationToken::new();
+    for stmt in seed_sql(DbKind::Sqlite) {
+        s.execute(&stmt, &token).await?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

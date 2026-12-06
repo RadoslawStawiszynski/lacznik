@@ -28,7 +28,7 @@ sqlparser = "0.64.0"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "mysql", "sqlite", "chrono", "uuid", "rust_decimal", "json"] }
 thiserror = "2.0.21"
 tiberius = { version = "0.13.0", default-features = false, features = ["tds73", "rustls", "chrono", "rust_decimal"] }
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
+tokio = { version = "1.54.1", features = ["signal", "rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
 tokio-util = { version = "0.7.20", features = ["compat"] }
 toml = "1.2.3"
 uuid = { version = "1.29.3", features = ["v4"] }

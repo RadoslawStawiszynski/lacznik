@@ -279,6 +279,39 @@ impl SecretStore for VaultStore {
     }
 }
 
+/// The store in use: the OS keyring when available, otherwise the encrypted vault.
+pub struct Store {
+    pub inner: std::sync::Arc<dyn SecretStore>,
+    /// Present when the vault backend is active (it may need unlocking).
+    pub vault: Option<std::sync::Arc<VaultStore>>,
+}
+
+impl Store {
+    /// `LACZNIK_SECRETS=vault|keyring` forces a backend; default is auto-detect.
+    pub fn open(paths: &crate::config::Paths) -> Store {
+        let forced = std::env::var("LACZNIK_SECRETS").unwrap_or_default();
+        let use_keyring = match forced.as_str() {
+            "vault" => false,
+            "keyring" => true,
+            _ => KeyringStore::probe(SERVICE),
+        };
+        if use_keyring {
+            Store { inner: std::sync::Arc::new(KeyringStore::new(SERVICE)), vault: None }
+        } else {
+            let v = std::sync::Arc::new(VaultStore::new(&paths.vault_file()));
+            Store { inner: v.clone(), vault: Some(v) }
+        }
+    }
+
+    pub fn needs_unlock(&self) -> bool {
+        self.vault.as_ref().is_some_and(|v| !v.is_unlocked())
+    }
+
+    pub fn backend_name(&self) -> &'static str {
+        self.inner.backend_name()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
